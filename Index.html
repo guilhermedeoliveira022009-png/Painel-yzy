@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VORTEX | HAZENDVXZ SYSTEM</title>
+    <style>
+        @import url('https://fonts.googleapis.com');
+        :root { --p: #00ff41; --s: #00d4ff; --a: #ff003c; --bg: #050505; --c: #0d0d0d; --w: 260px; }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body, html { background: var(--bg); color: white; font-family: 'JetBrains Mono', monospace; overflow: hidden; height: 100vh; }
+        #matrix { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; opacity: 0.15; }
+        #gate { position: fixed; width: 100%; height: 100%; background: #000; display: flex; justify-content: center; align-items: center; z-index: 1000; }
+        .box { padding: 40px; border: 1px solid var(--p); background: var(--c); text-align: center; box-shadow: 0 0 30px rgba(0, 255, 65, 0.2); width: 350px; }
+        #view { display: none; height: 100vh; width: 100%; }
+        aside { width: var(--w); background: #080808; border-right: 1px solid #1a1a1a; display: flex; flex-direction: column; }
+        .logo { padding: 30px; text-align: center; color: var(--p); font-family: 'Orbitron', sans-serif; border-bottom: 1px solid #1a1a1a; font-size: 1.1rem; }
+        nav { flex: 1; padding: 20px 0; }
+        nav div { padding: 15px 30px; cursor: pointer; color: #666; transition: 0.3s; border-left: 3px solid transparent; margin-bottom: 5px; }
+        nav div:hover, nav div.on { color: var(--p); background: rgba(0, 255, 65, 0.05); border-left-color: var(--p); }
+        main { flex: 1; overflow-y: auto; padding: 30px; background: rgba(5,5,5,0.85); position: relative; }
+        .top { display: flex; justify-content: space-between; margin-bottom: 30px; padding-bottom: 15px; border-bottom: 1px solid #1a1a1a; align-items: center; font-size: 12px; }
+        .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-bottom: 30px; }
+        .card { background: var(--c); padding: 20px; border: 1px solid #1a1a1a; border-radius: 5px; text-align: center; }
+        .val { font-size: 1.1rem; color: var(--s); font-weight: bold; margin-top: 10px; }
+        .area { display: grid; grid-template-columns: 1.5fr 1fr; gap: 20px; }
+        .p-card { background: var(--c); border: 1px solid #1a1a1a; padding: 25px; border-radius: 8px; }
+        input, select { width: 100%; padding: 12px; margin-bottom: 15px; background: #111; border: 1px solid #333; color: var(--p); outline: none; }
+        .btn { padding: 15px; width: 100%; background: transparent; border: 1px solid var(--a); color: var(--a); font-weight: bold; cursor: pointer; transition: 0.4s; }
+        .btn:hover { background: var(--a); color: white; box-shadow: 0 0 20px var(--a); }
+        .term { background: #000; height: 180px; padding: 15px; font-size: 10px; color: #555; overflow-y: auto; border: 1px solid #1a1a1a; margin-top: 10px; }
+        table { width: 100%; border-collapse: collapse; }
+        th { text-align: left; color: #444; padding: 10px; border-bottom: 1px solid #222; font-size: 11px; }
+        td { padding: 10px; border-bottom: 1px solid #111; font-size: 12px; }
+        .tab { display: none; }
+        .tab.on { display: block; animation: fx 0.4s ease; }
+        @keyframes fx { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+    <canvas id="matrix"></canvas>
+
+    <div id="gate">
+        <div class="box">
+            <h2 style="color: var(--p); margin-bottom: 20px; font-family: 'Orbitron';">VORTEX AUTH</h2>
+            <input type="text" id="u" placeholder="USUÁRIO">
+            <input type="password" id="p" placeholder="SENHA">
+            <button onclick="login()" class="btn" style="border-color: var(--p); color: var(--p);">ACESSAR</button>
+        </div>
+    </div>
+
+    <div id="view">
+        <aside>
+            <div class="logo">HAZEN_VORTEX</div>
+            <nav>
+                <div class="m-item on" onclick="tab('main')">📁 DASHBOARD</div>
+                <div class="m-item" onclick="tab('db')">💾 DATA_RECORDS</div>
+                <div class="m-item" onclick="tab('tools')">⚙️ FERRAMENTAS</div>
+                <div onclick="location.reload()" style="margin-top: 50px; color: var(--a);">🔒 SAIR</div>
+            </nav>
+        </aside>
+
+        <main>
+            <div class="top">
+                <div>ESTADO: <span style="color: var(--p);">ONLINE</span></div>
+                <div id="hwid_tag" style="color: var(--s); border: 1px solid; padding: 4px 10px;">HWID: SCANNING...</div>
+                <div id="clock">00:00:00</div>
+            </div>
+
+            <div id="tab-main" class="tab on">
+                <div class="grid">
+                    <div class="card"><span>SESSION</span><div class="val">ACTIVE</div></div>
+                    <div class="card"><span>OPS_HOJE</span><div id="count" class="val">0</div></div>
+                    <div class="card"><span>DISPOSITIVO</span><div id="brand" class="val" style="font-size:11px">---</div></div>
+                    <div class="card"><span>PING</span><div class="val">15ms</div></div>
+                </div>
+                <div class="area">
+                    <div class="p-card">
+                        <h3 style="margin-bottom:15px; color:var(--p)">COMANDO CENTRAL</h3>
+                        <input type="text" id="target" placeholder="ID DO ALVO">
+                        <select id="action">
+                            <option value="BAN PERM">🚫 BANIMENTO PERMANENTE</option>
+                            <option value="BAN HWID">💻 BANIMENTO DE HWID</option>
+                            <option value="SUSP_72H">⚠️ SUSPENSÃO 72H</option>
+                        </select>
+                        <button class="btn" onclick="run()">EXECUTAR OPERAÇÃO</button>
+                    </div>
+                    <div class="p-card">
+                        <h3>CONSOLE_LOGS</h3>
+                        <div class="term" id="log"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="tab-db" class="tab">
+                <div class="p-card">
+                    <h3 style="color: var(--s); margin-bottom:15px;">REGISTROS DO SERVIDOR</h3>
+                    <table>
+                        <thead><tr><th>ID_ALVO</th><th>TIPO</th><th>DATA</th><th>STATUS</th></tr></thead>
+                        <tbody id="db-body"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="tab-tools" class="tab">
+                <div class="p-card" style="text-align: center;">
+                    <h3 style="color: var(--a); margin-bottom: 20px;">BYPASS & CLEANER</h3>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                        <button class="btn" style="border-color: var(--s); color: var(--s);" onclick="cln('CACHE')">LIMPAR CACHE</button>
+                        <button class="btn" style="border-color: var(--p); color: var(--p);" onclick="cln('HWID')">NOVO ID</button>
+                        <button class="btn" style="border-color: var(--p); color: var(--p);" onclick="cln('LOGS')">APAGAR RASTROS</button>
+                        <button class="btn" style="border-color: var(--a); color: var(--a);" onclick="cln('FLAGS')">KILL FLAGS</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const c=document.getElementById('matrix'),x=c.getContext('2d');
+        c.width=window.innerWidth;c.height=window.innerHeight;
+        const s="01ABCDEFGHIJKLMN",f=14,cols=c.width/f,d=Array(Math.floor(cols)).fill(1);
+        function m(){x.fillStyle="rgba(0,0,0,0.05)";x.fillRect(0,0,c.width,c.height);x.fillStyle="#0F0";x.font=f+"px monospace";d.forEach((y,i)=>{const t=s[Math.floor(Math.random()*s.length)];x.fillText(t,i*f,y*f);if(y*f>c.height&&Math.random()>0.975)d[i]=0;d[i]++})}setInterval(m,35);
+
+        let ops = 0;
+        function login(){
+            const user = document.getElementById('u').value;
+            const pass = document.getElementById('p').value;
+            // Login direto corrigido
+            if(user === "hazendvxz" && pass === "22018801"){
+                document.getElementById('gate').style.display='none';
+                document.getElementById('view').style.display='flex';
+                detect();
+            } else { alert("ACESSO NEGADO: USUÁRIO OU SENHA INVÁLIDOS"); }
+        }
+
+        function tab(t){
+            document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));
+            document.querySelectorAll('.m-item').forEach(x=>x.classList.remove('on'));
+            document.getElementById('tab-'+t).classList.add('on');
+            event.currentTarget.classList.add('on');
+        }
+
+        function detect(){
+            const ua=navigator.userAgent; let b="PC / DESKTOP";
+            if(/Android/i.test(ua)) b="ANDROID DEVICE"; if(/iPhone/i.test(ua)) b="APPLE iPHONE"; if(/Samsung/i.test(ua)) b="SAMSUNG GALAXY";
+            document.getElementById('brand').innerText = b;
+            document.getElementById('hwid_tag').innerText = "HWID: "+btoa(ua).substring(0,12).toUpperCase();
+            addLog("Sistema carregado. Bem-vindo, hazendvxz.");
+        }
+
+        function run(){
+            const target = document.getElementById('target').value;
+            const type = document.getElementById('action').value;
+            if(!target) return alert("INSIRA O ID!");
+            addLog("Injetando pacotes em " + target + "...");
+            setTimeout(()=>{
+                const row = document.getElementById('db-body').insertRow(0);
+                row.innerHTML = `<td style="color:var(--p)">${target}</td><td>${type}</td><td>${new Date().toLocaleTimeString()}</td><td style="color:var(--a)">SUCCESS</td>`;
+                ops++; document.getElementById('count').innerText = ops;
+                addLog("Operação finalizada para: " + target);
+                alert("COMANDO EXECUTADO!");
+                document.getElementById('target').value = "";
+            }, 1500);
+        }
+
+        function cln(t){ addLog("Limpando " + t + "..."); setTimeout(()=>alert(t + " RESETADO!"), 1000); }
+        function addLog(m){ const l=document.getElementById('log'); l.innerHTML+=`> ${m}<br>`; l.scrollTop=l.scrollHeight; }
+        setInterval(()=>{document.getElementById('clock').innerText=new Date().toLocaleTimeString()},1000);
+    </script>
+</body>
+                      </html>
+                      
